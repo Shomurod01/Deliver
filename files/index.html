@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light" />
+<title>Delivery Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+
+  :root{
+    --bg:#E7EBE8;
+    --paper:#FDFCF9;
+    --paper-2:#F5F4EF;
+    --ink:#20242A;
+    --ink-soft:#666C72;
+    --ink-faint:#9AA0A0;
+    --line:#DBDED7;
+    --line-strong:#C7CBC3;
+    --accent:#33447E;
+    --accent-ink:#FFFFFF;
+    --accent-light:#e8ebf4;
+    --stamp:#A23B2E;
+    --danger:#B23B34;
+    --danger-bg:#F7E7E5;
+    --success:#2E7D32;
+    --success-bg:#E8F5E9;
+    --radius-lg:16px;
+    --radius-md:10px;
+    --radius-sm:6px;
+    --shadow-card:0 1px 2px rgba(32,36,42,.06), 0 8px 24px rgba(32,36,42,.06);
+    --font-display:'Space Grotesk', system-ui, sans-serif;
+    --font-body:'Inter', system-ui, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background-color:var(--bg);
+    background-image: radial-gradient(circle at 1px 1px, rgba(32,36,42,.07) 1px, transparent 0);
+    background-size: 20px 20px;
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+
+  #app{ max-width:900px; margin:0 auto; padding:28px 18px 72px; }
+
+  .loading{ text-align:center; padding:100px 20px; color:var(--ink-soft); font-family:var(--font-mono); font-size:14px; }
+
+  button:focus-visible, input:focus-visible, select:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px;
+  }
+
+  /* Header */
+  .app-header{ margin-bottom:22px; display:flex; align-items:flex-start; gap:16px; }
+  .app-header .head-text{ flex:1; min-width:0; }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 8px;
+  }
+  .app-header h1{
+    font-family:var(--font-display);
+    font-size:clamp(24px,4.5vw,32px);
+    font-weight:700; margin:0 0 6px; letter-spacing:-.01em;
+  }
+  .app-header .subtitle{ margin:0; color:var(--ink-soft); font-size:14px; }
+  .sign-out{
+    flex:none; background:none; border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm); padding:7px 12px; cursor:pointer;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--ink-soft);
+  }
+  .sign-out:hover{ border-color:var(--ink-soft); color:var(--ink); }
+
+  /* Connection status */
+  .conn{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink-faint); margin-top:8px;
+  }
+  .conn .led{ width:7px; height:7px; border-radius:50%; background:var(--ink-faint); }
+  .conn.live .led{ background:var(--success); box-shadow:0 0 0 3px rgba(46,125,50,.14); }
+  .conn.live{ color:var(--success); }
+
+  /* Tabs */
+  .tabs{ display:flex; gap:4px; flex-wrap:wrap; margin-bottom:16px; }
+  .tab{
+    background:transparent; border:1px solid transparent; cursor:pointer;
+    padding:9px 14px; border-radius:var(--radius-sm);
+    font-family:var(--font-body); font-size:14px; font-weight:500;
+    color:var(--ink-soft);
+  }
+  .tab:hover{ background:var(--paper-2); color:var(--ink); }
+  .tab.active{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+
+  .panel{ display:block; }
+
+  .card, .docket{
+    background:var(--paper); border:1px solid var(--line);
+    border-radius:var(--radius-lg); box-shadow:var(--shadow-card);
+    padding:20px; margin-bottom:18px; position:relative;
+  }
+  .card h3{
+    font-family:var(--font-display); font-size:15px; font-weight:600;
+    margin:0 0 14px; letter-spacing:.01em;
+  }
+
+  .field-label{
+    display:inline-flex; flex-direction:column; gap:5px;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-soft);
+  }
+  input[type="date"], input[type="email"], input[type="password"], input[type="text"]{
+    font-family:var(--font-mono); font-size:14px; color:var(--ink);
+    background:var(--paper-2); border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm); padding:9px 10px;
+  }
+
+  .entry-head{
+    display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;
+    padding-bottom:16px; margin-bottom:4px; border-bottom:1px dashed var(--line-strong);
+  }
+  .today-btn{
+    background:var(--paper-2); border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm); padding:9px 12px; cursor:pointer;
+    font-family:var(--font-mono); font-size:12px; color:var(--ink-soft);
+  }
+  .today-btn:hover{ color:var(--ink); border-color:var(--ink-faint); }
+  .head-spacer{ flex:1; }
+
+  .mode-switch{ display:flex; border:1px solid var(--line-strong); border-radius:var(--radius-sm); overflow:hidden; }
+  .mode-switch button{
+    background:var(--paper-2); border:none; cursor:pointer; padding:9px 12px;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink-soft);
+  }
+  .mode-switch button.on{ background:var(--accent); color:var(--accent-ink); }
+
+  /* Platform rows */
+  .platform-section{ border-bottom:1px dashed var(--line); padding:14px 0; }
+  .platform-section:last-of-type{ border-bottom:none; }
+  .platform-header{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+  .pname{ font-weight:600; font-size:14px; min-width:96px; }
+  .platform-add-row{ display:inline-flex; gap:6px; }
+  .platform-add-row input{ width:98px; }
+  .btn-add{
+    background:var(--accent); color:var(--accent-ink); border:none;
+    border-radius:var(--radius-sm); padding:0 12px; cursor:pointer;
+    font-family:var(--font-body); font-size:13px; font-weight:500;
+  }
+  .btn-add:hover{ filter:brightness(1.12); }
+  .p-spacer{ flex:1; }
+  .p-count{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+    background:var(--paper-2); border:1px solid var(--line);
+    border-radius:999px; padding:2px 9px;
+  }
+  .p-total{ font-family:var(--font-mono); font-size:15px; font-weight:600; min-width:104px; text-align:right; }
+
+  .platform-body{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; padding-left:19px; }
+  .delivery-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--paper-2); border:1px solid var(--line-strong);
+    border-radius:999px; padding:4px 6px 4px 11px;
+    font-family:var(--font-mono); font-size:12px;
+  }
+  .delivery-chip.auto{
+    background:var(--accent-light); border-color:#c3cbe4; padding-right:11px;
+  }
+  .delivery-chip .stamp-time{ color:var(--accent); font-size:10px; letter-spacing:.04em; }
+  .delivery-chip.void{ opacity:.5; text-decoration:line-through; }
+  .chip-remove{
+    background:none; border:none; cursor:pointer; color:var(--ink-faint);
+    font-size:11px; line-height:1; padding:3px 4px; border-radius:50%;
+  }
+  .chip-remove:hover{ color:var(--danger); background:var(--danger-bg); }
+
+  /* Totals */
+  .total-row{
+    display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+    margin-top:18px; padding-top:16px; border-top:2px solid var(--ink);
+    font-family:var(--font-mono); font-size:13px; color:var(--ink-soft);
+  }
+  .total-row strong{ margin-left:auto; font-size:22px; color:var(--ink); font-weight:700; }
+  .payout-note{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
+    margin-top:8px; text-align:right;
+  }
+
+  .stamp{
+    position:absolute; top:16px; right:18px;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--stamp);
+    border:1.5px solid var(--stamp); border-radius:4px;
+    padding:3px 8px; transform:rotate(-4deg); opacity:.85;
+  }
+
+  .error-msg{
+    background:var(--danger-bg); border:1px solid #e4bdb8; color:var(--danger);
+    border-radius:var(--radius-sm); padding:10px 12px; font-size:13px; margin-top:14px;
+  }
+  .success-msg{
+    background:var(--success-bg); border:1px solid #bcdcbe; color:var(--success);
+    border-radius:var(--radius-sm); padding:10px 12px; font-size:13px; margin-top:14px;
+  }
+  .empty{ color:var(--ink-faint); font-size:13px; margin:0; }
+
+  /* Calendar */
+  .cal-head{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .cal-head h3{ margin:0; flex:1; }
+  .cal-nav{
+    background:var(--paper-2); border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm); width:32px; height:32px; cursor:pointer;
+    font-size:15px; color:var(--ink-soft); line-height:1;
+  }
+  .cal-nav:hover{ color:var(--ink); border-color:var(--ink-faint); }
+  .cal-month-total{ font-family:var(--font-mono); font-size:13px; color:var(--ink-soft); }
+  .cal-month-total b{ color:var(--ink); font-size:15px; }
+
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .cal-dow{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--ink-faint); text-align:center; padding-bottom:4px;
+  }
+  .cal-cell{
+    background:var(--paper-2); border:1px solid var(--line);
+    border-radius:var(--radius-sm); padding:6px 5px 7px; min-height:62px;
+    cursor:pointer; text-align:left; font-family:var(--font-body);
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .cal-cell:hover{ border-color:var(--ink-faint); }
+  .cal-cell.blank{ background:transparent; border-color:transparent; cursor:default; }
+  .cal-cell.today{ border-color:var(--accent); border-width:1.5px; }
+  .cal-cell.selected{ background:var(--accent); border-color:var(--accent); }
+  .cal-cell.selected .cal-num,
+  .cal-cell.selected .cal-sum,
+  .cal-cell.selected .cal-n{ color:var(--accent-ink); }
+  .cal-num{ font-family:var(--font-mono); font-size:11px; color:var(--ink-faint); }
+  .cal-sum{ font-family:var(--font-mono); font-size:12px; font-weight:600; color:var(--ink); margin-top:auto; }
+  .cal-n{ font-family:var(--font-mono); font-size:10px; color:var(--ink-soft); }
+  .cal-cell.quiet .cal-sum{ color:var(--ink-faint); font-weight:500; }
+
+  /* Overview */
+  .overview-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:12px; margin-bottom:16px; }
+  .overview-card{
+    background:var(--paper-2); border:1px solid var(--line);
+    border-radius:var(--radius-md); padding:14px;
+  }
+  .overview-name{ font-weight:600; font-size:14px; margin-bottom:6px; }
+  .overview-total{ font-family:var(--font-mono); font-size:19px; font-weight:700; }
+  .overview-count{ font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); margin-top:2px; }
+  .overview-breakdown{ font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); margin-top:9px; line-height:1.7; }
+  .grand-total-row{
+    display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+    padding-top:16px; border-top:2px solid var(--ink);
+    font-family:var(--font-mono); font-size:13px; color:var(--ink-soft);
+  }
+  .grand-total-row strong{ margin-left:auto; font-size:24px; color:var(--ink); font-weight:700; }
+
+  /* Platform split bars */
+  .split-row{ display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+  .split-name{ font-size:13px; min-width:88px; }
+  .split-track{ flex:1; height:9px; background:var(--paper-2); border-radius:999px; overflow:hidden; }
+  .split-fill{ height:100%; border-radius:999px; }
+  .split-val{ font-family:var(--font-mono); font-size:12px; min-width:104px; text-align:right; }
+  .split-n{ font-family:var(--font-mono); font-size:11px; color:var(--ink-faint); min-width:34px; text-align:right; }
+
+  /* Sign-in */
+  .auth-wrap{ max-width:400px; margin:70px auto 0; }
+  .auth-wrap .eyebrow{ text-align:center; }
+  .auth-wrap h1{ font-family:var(--font-display); font-size:26px; text-align:center; margin:0 0 4px; }
+  .auth-wrap p.lede{ text-align:center; color:var(--ink-soft); font-size:14px; margin:0 0 22px; }
+  .auth-form{ display:flex; flex-direction:column; gap:12px; }
+  .auth-form label{ display:flex; flex-direction:column; gap:5px; }
+  .btn-primary{
+    background:var(--accent); color:var(--accent-ink); border:none;
+    border-radius:var(--radius-sm); padding:11px 18px; cursor:pointer;
+    font-family:var(--font-body); font-size:14px; font-weight:600;
+  }
+  .btn-primary:hover{ filter:brightness(1.12); }
+  .btn-primary:disabled{ opacity:.45; cursor:not-allowed; filter:none; }
+
+  .setup-note{
+    background:var(--paper); border:1px solid var(--line);
+    border-radius:var(--radius-lg); padding:20px; box-shadow:var(--shadow-card);
+    font-size:14px; line-height:1.65;
+  }
+  .setup-note code{
+    font-family:var(--font-mono); font-size:12px;
+    background:var(--paper-2); border:1px solid var(--line);
+    border-radius:4px; padding:1px 5px;
+  }
+
+  /* Print Daily Report button */
+  .btn-print{
+    background:var(--paper-2); border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm); padding:9px 12px; cursor:pointer;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink-soft);
+    display:inline-flex; align-items:center; gap:5px;
+  }
+  .btn-print:hover{ color:var(--ink); border-color:var(--ink-faint); }
+  .btn-print svg{ width:14px; height:14px; }
+
+  /* Daily Report Tab — Excel-like table */
+  .report-table-wrap{
+    overflow-x:auto; margin-top:16px;
+  }
+  .report-table{
+    width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:12px;
+  }
+  .report-table th{
+    background:var(--accent); color:var(--accent-ink);
+    padding:10px 12px; text-align:left; font-size:11px; letter-spacing:.06em;
+    text-transform:uppercase; white-space:nowrap; font-weight:600;
+  }
+  .report-table td{
+    padding:9px 12px; border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  .report-table tr:hover td{ background:var(--paper-2); }
+  .report-table .row-total td{
+    font-weight:700; border-top:2px solid var(--ink); background:var(--paper-2);
+  }
+  .report-table .row-restaurant td{
+    font-weight:600; background:var(--accent-light); border-top:1px solid var(--line-strong);
+  }
+  .report-table td.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .report-table th.num{ text-align:right; }
+
+  .report-actions{
+    display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap;
+  }
+  .btn-save{
+    background:var(--success); color:#fff; border:none;
+    border-radius:var(--radius-sm); padding:10px 16px; cursor:pointer;
+    font-family:var(--font-body); font-size:13px; font-weight:600;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-save:hover{ filter:brightness(1.1); }
+  .btn-save:disabled{ opacity:.45; cursor:not-allowed; filter:none; }
+  .saved-reports-list{
+    margin-top:18px; padding-top:16px; border-top:1px dashed var(--line-strong);
+  }
+  .saved-reports-list h3{ margin:0 0 10px; }
+  .saved-report-item{
+    display:flex; align-items:center; gap:10px; padding:8px 0;
+    border-bottom:1px solid var(--line); font-size:13px;
+  }
+  .saved-report-item .sr-date{ font-family:var(--font-mono); font-weight:600; min-width:100px; }
+  .saved-report-item .sr-info{ color:var(--ink-soft); font-family:var(--font-mono); font-size:11px; }
+  .btn-view-report{
+    background:var(--paper-2); border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm); padding:5px 10px; cursor:pointer;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+    margin-left:auto;
+  }
+  .btn-view-report:hover{ color:var(--ink); border-color:var(--ink-faint); }
+
+  @media (max-width:560px){
+    .pname{ min-width:0; }
+    .platform-add-row{ order:3; width:100%; margin-top:4px; }
+    .platform-add-row input{ flex:1; width:auto; }
+    .platform-body{ padding-left:0; }
+    .cal-cell{ min-height:54px; }
+    .split-name{ min-width:64px; font-size:12px; }
+    .report-table{ font-size:11px; }
+    .report-table th, .report-table td{ padding:7px 8px; }
+  }
+
+  @media print{
+    body{ background:white !important; background-image:none !important; }
+    #app{ padding:10px; max-width:100%; }
+    .app-header, .tabs, .cal-cell, .card:has(.cal-grid),
+    .btn-print, .btn-add, .btn-save, .chip-remove,
+    .mode-switch, .today-btn, .sign-out, .conn, .platform-add-row,
+    .report-actions, .saved-reports-list{ display:none !important; }
+    .docket, .card{ box-shadow:none; border:1px solid #ccc; break-inside:avoid; }
+    .report-table th{ background:#333 !important; color:white !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .report-table .row-total td{ background:#eee !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .report-table .row-restaurant td{ background:#f0f0f0 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+
+  /* Webhook Log Tab */
+  .wh-setup{
+    background:var(--accent-light); border:1px solid #c3cbe4;
+    border-radius:var(--radius-md); padding:16px; margin-bottom:16px;
+  }
+  .wh-setup-title{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 10px;
+  }
+  .wh-url{
+    font-family:var(--font-mono); font-size:13px; background:var(--paper);
+    border:1px solid var(--line-strong); border-radius:var(--radius-sm);
+    padding:10px 12px; word-break:break-all; user-select:all; cursor:text;
+    margin:8px 0;
+  }
+  .wh-steps{ font-size:13px; line-height:1.8; color:var(--ink-soft); margin:0; padding-left:20px; }
+  .wh-steps li{ margin-bottom:4px; }
+  .wh-steps code{
+    font-family:var(--font-mono); font-size:12px;
+    background:var(--paper); border:1px solid var(--line);
+    border-radius:4px; padding:1px 5px;
+  }
+
+  .wh-event{
+    background:var(--paper); border:1px solid var(--line);
+    border-radius:var(--radius-md); padding:14px; margin-bottom:10px;
+  }
+  .wh-event-head{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;
+  }
+  .wh-badge{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:.06em;
+    text-transform:uppercase; padding:3px 8px; border-radius:999px;
+    font-weight:600;
+  }
+  .wh-badge.ok{ background:var(--success-bg); color:var(--success); }
+  .wh-badge.err{ background:var(--danger-bg); color:var(--danger); }
+  .wh-badge.pending{ background:var(--paper-2); color:var(--ink-faint); border:1px solid var(--line); }
+  .wh-time{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
+  }
+  .wh-eid{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  }
+  .wh-error-msg{
+    font-family:var(--font-mono); font-size:12px; color:var(--danger);
+    background:var(--danger-bg); border-radius:var(--radius-sm);
+    padding:6px 10px; margin-top:6px;
+  }
+  .wh-payload-toggle{
+    background:none; border:1px solid var(--line-strong); cursor:pointer;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+    padding:4px 10px; border-radius:var(--radius-sm); margin-top:6px;
+  }
+  .wh-payload-toggle:hover{ color:var(--ink); border-color:var(--ink-faint); }
+  .wh-payload{
+    font-family:var(--font-mono); font-size:11px; background:var(--paper-2);
+    border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:10px; margin-top:8px; max-height:200px; overflow:auto;
+    white-space:pre-wrap; word-break:break-all; color:var(--ink-soft);
+  }
+
+  .wh-mapping-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;
+  }
+  @media (max-width:560px){ .wh-mapping-grid{ grid-template-columns:1fr; } }
+  .wh-map-card{
+    background:var(--paper-2); border:1px solid var(--line);
+    border-radius:var(--radius-md); padding:12px;
+  }
+  .wh-map-title{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--ink-soft); margin:0 0 8px;
+  }
+  .wh-map-row{
+    display:flex; align-items:center; gap:8px; padding:4px 0;
+    font-family:var(--font-mono); font-size:12px;
+    border-bottom:1px solid var(--line);
+  }
+  .wh-map-row:last-child{ border-bottom:none; }
+  .wh-map-arrow{ color:var(--ink-faint); }
+  .wh-map-empty{ font-size:12px; color:var(--ink-faint); padding:8px 0; }
+
+  .btn-test{
+    background:var(--paper-2); border:1px solid var(--accent);
+    border-radius:var(--radius-sm); padding:9px 14px; cursor:pointer;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--accent);
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-test:hover{ background:var(--accent); color:var(--accent-ink); }
+  .btn-test:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-copy{
+    background:var(--paper-2); border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm); padding:6px 10px; cursor:pointer;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  }
+  .btn-copy:hover{ color:var(--ink); border-color:var(--ink-faint); }
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Loading dockets…</div></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+/* ============================================================
+   1. Connect to your Supabase project.
+   Find both values in Supabase → Project Settings → API.
+   The anon key is safe to publish: row level security decides
+   what a signed-in user can actually see.
+   ============================================================ */
+const SUPABASE_URL      = 'https://oevgkpadslhfnkgijztf.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ldmdrcGFkc2xoZm5rZ2lqenRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1OTE4NDIsImV4cCI6MjEwMTE2Nzg0Mn0.idzpufGrna5b7KJhMcBb_EumTn1JPlN27k2SjYc47gY';
+
+const CONFIGURED = !SUPABASE_URL.startsWith('PASTE_') && !SUPABASE_ANON_KEY.startsWith('PASTE_');
+const sb = CONFIGURED ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+/* ============================================================
+   2. State
+   ============================================================ */
+const state = {
+  booted:false,
+  session:null,
+  restaurants:[],
+  platforms:{},
+  commission:{},            // restaurantId -> platformCode -> pct
+  venuePlatforms:{},        // restaurantId -> [platformCode]
+  activeTab:null,
+  date:todayStr(),
+  calMonth:monthStart(todayStr()),
+  showPayout:false,
+  dayOrders:[],
+  monthTotals:{},           // 'YYYY-MM-DD' -> { gross, net, count }
+  ovRows:[],
+  ovPlatforms:[],
+  live:false,
+  busy:false,
+  error:null,
+  notice:null,
+  shiftState: null, // 'clocked-in' or null
+  // Daily report state
+  reportData:[],            // [{restaurant_id, platform, order_count, gross, net_estimate}]
+  savedReports:[],          // [{id, business_date, report_data, created_at}]
+  reportShowCommission:true,
+  // Webhook log state
+  webhookEvents:[],         // recent webhook_events rows
+  webhookVenues:[],         // restimo_venues rows
+  webhookChannels:[],       // channel_map rows
+  webhookTestResult:null    // result of test webhook
+};
+
+/* ============================================================
+   3. Small helpers
+   ============================================================ */
+function localDateStr(d){
+  const off = d.getTimezoneOffset();
+  return new Date(d.getTime() - off*60000).toISOString().slice(0,10);
+}
+function todayStr(){ return localDateStr(new Date()); }
+function monthStart(ds){ return ds.slice(0,8) + '01'; }
+function addMonths(ds, n){
+  const d = new Date(ds + 'T00:00:00');
+  d.setDate(1); d.setMonth(d.getMonth() + n);
+  return localDateStr(d);
+}
+function monthEnd(ds){
+  const d = new Date(ds + 'T00:00:00');
+  d.setMonth(d.getMonth() + 1); d.setDate(0);
+  return localDateStr(d);
+}
+function fmtMoney(n){
+  return (Number(n)||0).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł';
+}
+function fmtShortMoney(n){
+  const v = Number(n)||0;
+  return v >= 1000 ? (v/1000).toFixed(1).replace('.',',') + 'k' : Math.round(v).toString();
+}
+function fmtDateLabel(ds){
+  return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+}
+function fmtMonthLabel(ds){
+  return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+}
+function fmtTime(iso){
+  return new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+function esc(s){
+  return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function isVoid(status){
+  return ['cancelled','canceled','rejected','refunded','failed','void'].includes(String(status||'').toLowerCase());
+}
+function commissionFor(rid, code){
+  return (state.commission[rid] && state.commission[rid][code]) || 0;
+}
+function payout(rid, code, gross){
+  return gross * (1 - commissionFor(rid, code)/100);
+}
+function platformsOf(rid){ return state.venuePlatforms[rid] || []; }
+
+/* ============================================================
+   4. Data
+   ============================================================ */
+async function loadReference(){
+  const [rest, plat, rp] = await Promise.all([
+    sb.from('restaurants').select('id,name,sort_order').order('sort_order'),
+    sb.from('platforms').select('code,name,color,sort_order').order('sort_order'),
+    sb.from('restaurant_platforms').select('restaurant_id,platform_code,enabled,commission_pct')
+  ]);
+  const err = rest.error || plat.error || rp.error;
+  if (err) throw err;
+
+  state.restaurants = rest.data;
+  state.platforms = {};
+  plat.data.forEach(p => { state.platforms[p.code] = p; });
+
+  const order = {};
+  plat.data.forEach((p,i) => { order[p.code] = i; });
+
+  state.commission = {};
+  state.venuePlatforms = {};
+  rp.data.forEach(row => {
+    (state.commission[row.restaurant_id] ||= {})[row.platform_code] = Number(row.commission_pct)||0;
+    if (row.enabled) (state.venuePlatforms[row.restaurant_id] ||= []).push(row.platform_code);
+  });
+  Object.values(state.venuePlatforms).forEach(list => list.sort((a,b) => order[a]-order[b]));
+
+  if (!state.activeTab) state.activeTab = state.restaurants[0]?.id || 'overview';
+}
+
+async function loadDay(){
+  const { data, error } = await sb
+    .from('orders')
+    .select('id,platform,source,status,gross_amount,tip,placed_at,note')
+    .eq('restaurant_id', state.activeTab)
+    .eq('business_date', state.date)
+    .order('placed_at');
+  if (error) throw error;
+  state.dayOrders = data;
+}
+
+async function loadMonth(){
+  const from = state.calMonth, to = monthEnd(state.calMonth);
+  const { data, error } = await sb
+    .from('daily_restaurant_totals')
+    .select('business_date,order_count,gross,net_estimate')
+    .eq('restaurant_id', state.activeTab)
+    .gte('business_date', from)
+    .lte('business_date', to);
+  if (error) throw error;
+  state.monthTotals = {};
+  data.forEach(r => {
+    state.monthTotals[r.business_date] = {
+      gross:Number(r.gross)||0, net:Number(r.net_estimate)||0, count:r.order_count
+    };
+  });
+}
+
+async function loadOverview(){
+  const [rows, plats] = await Promise.all([
+    sb.from('daily_restaurant_totals')
+      .select('restaurant_id,order_count,gross,net_estimate')
+      .eq('business_date', state.date),
+    sb.from('daily_platform_totals')
+      .select('platform,order_count,gross,net_estimate')
+      .eq('business_date', state.date)
+  ]);
+  if (rows.error) throw rows.error;
+  if (plats.error) throw plats.error;
+
+  state.ovRows = rows.data;
+  const merged = {};
+  plats.data.forEach(r => {
+    const m = merged[r.platform] ||= { platform:r.platform, count:0, gross:0, net:0 };
+    m.count += r.order_count;
+    m.gross += Number(r.gross)||0;
+    m.net   += Number(r.net_estimate)||0;
+  });
+  state.ovPlatforms = Object.values(merged).sort((a,b) => b.gross - a.gross);
+}
+
+async function loadDailyReport(){
+  const { data, error } = await sb
+    .from('daily_platform_totals')
+    .select('restaurant_id,platform,order_count,gross,net_estimate')
+    .eq('business_date', state.date);
+  if (error) throw error;
+  state.reportData = data || [];
+}
+
+async function loadSavedReports(){
+  const { data, error } = await sb
+    .from('daily_reports')
+    .select('id,business_date,report_data,created_at')
+    .order('business_date', { ascending: false })
+    .limit(30);
+  if (!error && data) state.savedReports = data;
+}
+
+async function saveDailyReport(){
+  const reportRows = buildReportRows();
+  const payload = {
+    date: state.date,
+    generated_at: new Date().toISOString(),
+    show_commission: state.reportShowCommission,
+    restaurants: state.restaurants.map(r => ({ id: r.id, name: r.name })),
+    platforms: Object.entries(state.platforms).map(([code, p]) => ({ code, name: p.name })),
+    rows: reportRows,
+  };
+
+  const { error } = await sb.from('daily_reports').upsert({
+    business_date: state.date,
+    report_data: payload,
+    created_by: state.session?.user?.id || null,
+  }, { onConflict: 'business_date' });
+
+  if (error) {
+    state.error = friendlyError(error);
+  } else {
+    state.notice = 'Daily report saved successfully.';
+    await loadSavedReports();
+  }
+  render();
+  setTimeout(() => { state.notice = null; render(); }, 3000);
+}
+
+function buildReportRows(){
+  const rows = [];
+  for (const r of state.restaurants){
+    const codes = platformsOf(r.id);
+    for (const code of codes){
+      const match = state.reportData.find(d => d.restaurant_id === r.id && d.platform === code);
+      rows.push({
+        restaurant_id: r.id,
+        restaurant_name: r.name,
+        platform: code,
+        platform_name: (state.platforms[code]||{}).name || code,
+        order_count: match ? match.order_count : 0,
+        gross: match ? Number(match.gross)||0 : 0,
+        commission_pct: commissionFor(r.id, code),
+        net: match ? Number(match.net_estimate)||0 : 0,
+      });
+    }
+  }
+  return rows;
+}
+
+async function loadWebhookLog(){
+  const [events, venues, channels] = await Promise.all([
+    sb.from('webhook_events').select('id,received_at,signature_ok,event_type,external_id,processed,error,payload').order('received_at', { ascending: false }).limit(50),
+    sb.from('restimo_venues').select('restimo_venue_id,restaurant_id'),
+    sb.from('channel_map').select('restimo_channel,platform_code'),
+  ]);
+  if (events.error) throw events.error;
+  state.webhookEvents = events.data || [];
+  state.webhookVenues = venues.data || [];
+  state.webhookChannels = channels.data || [];
+}
+
+async function refresh(){
+  state.busy = true; render();
+  try{
+    if (state.activeTab === 'overview') await loadOverview();
+    else if (state.activeTab === 'daily-report') {
+      await loadDailyReport();
+      await loadSavedReports();
+    }
+    else if (state.activeTab === 'webhook-log') await loadWebhookLog();
+    else await Promise.all([loadDay(), loadMonth()]);
+    state.error = null;
+  }catch(e){
+    state.error = friendlyError(e);
+  }
+  state.busy = false;
+  render();
+}
+
+function friendlyError(e){
+  const msg = e?.message || String(e);
+  if (/JWT|not authenticated|401/i.test(msg)) return 'Your session expired. Sign in again.';
+  if (/Failed to fetch|NetworkError/i.test(msg)) return 'Can\u2019t reach the database. Check your connection and try again.';
+  if (/relation .* does not exist/i.test(msg)) return 'The database is missing a table. Run schema.sql in the Supabase SQL editor.';
+  return msg;
+}
+
+async function addOrder(code, amount){
+  const placedAt = state.date === todayStr()
+    ? new Date()
+    : new Date(state.date + 'T12:00:00');
+
+  const row = {
+    restaurant_id: state.activeTab,
+    platform: code,
+    external_id: 'manual:' + crypto.randomUUID(),
+    source: 'manual',
+    status: 'delivered',
+    gross_amount: amount,
+    placed_at: placedAt.toISOString(),
+    business_date: state.date   // overwritten by the database trigger
+  };
+  const { error } = await sb.from('orders').insert(row);
+  if (error){ state.error = friendlyError(error); render(); return false; }
+  return true;
+}
+
+async function removeOrder(id){
+  const { error } = await sb.from('orders').delete().eq('id', id);
+  if (error){ state.error = friendlyError(error); render(); return false; }
+  return true;
+}
+
+/* Live updates: when a Restimo order lands, the screen updates itself. */
+let liveChannel = null;
+function subscribeLive(){
+  if (!sb || liveChannel) return;
+  liveChannel = sb.channel('orders-feed')
+    .on('postgres_changes', { event:'*', schema:'public', table:'orders' }, payload => {
+      const rid = payload.new?.restaurant_id || payload.old?.restaurant_id;
+      const bd  = payload.new?.business_date || payload.old?.business_date;
+      const affectsDay = state.activeTab !== 'overview'
+        && state.activeTab !== 'daily-report'
+        && state.activeTab !== 'webhook-log'
+        && rid === state.activeTab;
+      const affectsOv  = state.activeTab === 'overview' && bd === state.date;
+      const affectsReport = state.activeTab === 'daily-report' && bd === state.date;
+      const affectsWebhook = state.activeTab === 'webhook-log';
+      if (affectsDay || affectsOv || affectsReport || affectsWebhook) refresh();
+    })
+    .subscribe(status => {
+      state.live = status === 'SUBSCRIBED';
+      render();
+    });
+}
+
+/* ============================================================
+   5. Rendering
+   ============================================================ */
+const app = document.getElementById('app');
+
+function render(){
+  if (!CONFIGURED){ app.innerHTML = setupHTML(); return; }
+  if (!state.booted){ app.innerHTML = '<div class="loading">Loading dockets…</div>'; return; }
+  if (!state.session){ app.innerHTML = authHTML(); return; }
+  app.innerHTML = shellHTML();
+}
+
+function setupHTML(){
+  return `<div class="auth-wrap">
+    <p class="eyebrow">Delivery Calculator</p>
+    <h1>Almost there</h1>
+    <p class="lede">Two values are missing.</p>
+    <div class="setup-note">
+      Open this file in a text editor and replace <code>PASTE_YOUR_PROJECT_URL_HERE</code>
+      and <code>PASTE_YOUR_ANON_KEY_HERE</code> near the top of the script with the values
+      from your Supabase project, under Project Settings → API. Then reload this page.
+    </div>
+  </div>`;
+}
+
+function authHTML(){
+  return `<div class="auth-wrap">
+    <p class="eyebrow">Delivery Calculator</p>
+    <h1>Sign in</h1>
+    <p class="lede">Enter your 4-digit PIN</p>
+    <div class="card">
+      <div class="auth-form">
+        <label><span class="field-label">PIN Code</span>
+          <input type="password" id="auth-pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="text-align:center; font-size: 24px; letter-spacing: 0.5em;" /></label>
+        <button class="btn-primary" data-action="sign-in" ${state.busy?'disabled':''}>
+          ${state.busy ? 'Signing in…' : 'Sign in'}
+        </button>
+      </div>
+      ${state.error ? `<div class="error-msg">${esc(state.error)}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+function shellHTML(){
+  const names = state.restaurants.map(r => esc(r.name)).join(' · ');
+  return `
+  <header class="app-header">
+    <div class="head-text">
+      <p class="eyebrow">Delivery Calculator</p>
+      <h1>Delivery Totals</h1>
+      <div class="conn ${state.live?'live':''}">
+        <div class="led"></div>
+        ${state.live ? 'Live' : 'Offline — Showing saved data'}
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+      ${state.shiftState === 'clocked-in' 
+        ? `<button class="sign-out" data-action="clock-out" style="border-color:var(--danger); color:var(--danger);">Clock Out</button>` 
+        : `<button class="sign-out" data-action="clock-in" style="border-color:var(--success); color:var(--success);">Clock In</button>`}
+      <button class="sign-out" data-action="sign-out">Sign out</button>
+    </div>
+  </header>
+  <nav class="tabs">
+    ${state.restaurants.map(r => `
+      <button class="tab ${state.activeTab===r.id?'active':''}" data-tab="${r.id}">${esc(r.name)}</button>`).join('')}
+    <button class="tab ${state.activeTab==='overview'?'active':''}" data-tab="overview">Overview</button>
+    <button class="tab ${state.activeTab==='daily-report'?'active':''}" data-tab="daily-report">Daily Report</button>
+    <button class="tab ${state.activeTab==='webhook-log'?'active':''}" data-tab="webhook-log" style="margin-left:auto;border:1px solid var(--line-strong);">⚡ Webhook Log</button>
+  </nav>
+  <div class="panel">${state.activeTab==='overview' ? overviewHTML() : state.activeTab==='daily-report' ? dailyReportHTML() : state.activeTab==='webhook-log' ? webhookLogHTML() : restaurantHTML()}</div>`;
+}
+
+function amountOf(o){
+  const g = Number(o.gross_amount)||0;
+  return state.showPayout ? payout(state.activeTab, o.platform, g) : g;
+}
+
+function restaurantHTML(){
+  const rid = state.activeTab;
+  const codes = platformsOf(rid);
+  const live = state.dayOrders.filter(o => !isVoid(o.status));
+
+  const byPlatform = {};
+  codes.forEach(c => { byPlatform[c] = []; });
+  state.dayOrders.forEach(o => { (byPlatform[o.platform] ||= []).push(o); });
+
+  let total = 0;
+  let grossTotal = 0;
+  live.forEach(o => {
+    const g = Number(o.gross_amount)||0;
+    grossTotal += g;
+    total += state.showPayout ? payout(rid, o.platform, g) : g;
+  });
+
+  const closed = live.length > 0;
+  const autoCount = live.filter(o => o.source === 'restimo').length;
+
+  return `
+  <div class="docket">
+    ${closed ? `<div class="stamp">✓ ${live.length} order${live.length===1?'':'s'}</div>` : ''}
+    <div class="entry-head">
+      <label class="field-label">Business day
+        <input type="date" id="date-input" value="${state.date}" /></label>
+      <button class="today-btn" data-action="today">Today</button>
+      <button class="btn-print" data-action="print-report" title="Print daily report">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print
+      </button>
+      <span class="head-spacer"></span>
+      <div class="mode-switch">
+        <button class="${state.showPayout?'':'on'}" data-action="mode" data-mode="gross">Customer paid</button>
+        <button class="${state.showPayout?'on':''}" data-action="mode" data-mode="payout">You keep</button>
+      </div>
+    </div>
+
+    ${codes.length ? codes.map(c => platformHTML(c, byPlatform[c]||[])).join('')
+                   : '<p class="empty" style="padding:18px 0">No platforms are switched on for this restaurant yet. Add rows to restaurant_platforms.</p>'}
+
+    <div class="total-row">
+      <span>${fmtDateLabel(state.date)}${live.length ? ` · ${live.length} order${live.length===1?'':'s'}` : ''}${autoCount ? ` · ${autoCount} from Restimo` : ''}</span>
+      <strong>${fmtMoney(total)}</strong>
+    </div>
+    ${state.showPayout && grossTotal>0
+      ? `<div class="payout-note">Estimated after platform commission. Customers paid ${fmtMoney(grossTotal)}.</div>`
+      : ''}
+    ${state.error ? `<div class="error-msg">${esc(state.error)}</div>` : ''}
+    ${state.notice ? `<div class="success-msg">${esc(state.notice)}</div>` : ''}
+  </div>
+  ${calendarHTML()}`;
+}
+
+function platformHTML(code, orders){
+  const info = state.platforms[code] || { name:code, color:'#666C72' };
+  const live = orders.filter(o => !isVoid(o.status));
+  const sum = live.reduce((a,o) => a + amountOf(o), 0);
+
+  const chips = orders.map(o => {
+    const auto = o.source === 'restimo';
+    const cls = 'delivery-chip' + (auto?' auto':'') + (isVoid(o.status)?' void':'');
+    const time = auto ? `<span class="stamp-time">${fmtTime(o.placed_at)}</span>` : '';
+    const rm = auto ? '' :
+      `<button class="chip-remove" data-action="remove" data-id="${o.id}" title="Remove" aria-label="Remove ${fmtMoney(o.gross_amount)} order">✕</button>`;
+    return `<span class="${cls}">${time}${fmtMoney(amountOf(o))}${rm}</span>`;
+  }).join('');
+
+  return `
+  <div class="platform-section">
+    <div class="platform-header">
+      <span class="dot" style="background:${esc(info.color)}"></span>
+      <span class="pname">${esc(info.name)}</span>
+      <span class="platform-add-row">
+        <input type="text" inputmode="decimal" placeholder="0.00"
+               id="add-${code}" data-platform="${code}"
+               aria-label="Add an order for ${esc(info.name)}" />
+        <button class="btn-add" data-action="add" data-platform="${code}">+ Add</button>
+      </span>
+      <span class="p-spacer"></span>
+      ${live.length ? `<span class="p-count">${live.length}</span>` : ''}
+      <span class="p-total">${fmtMoney(sum)}</span>
+    </div>
+    ${chips ? `<div class="platform-body">${chips}</div>` : ''}
+  </div>`;
+}
+
+function calendarHTML(){
+  const first = new Date(state.calMonth + 'T00:00:00');
+  const daysInMonth = new Date(first.getFullYear(), first.getMonth()+1, 0).getDate();
+  const startPad = (first.getDay() + 6) % 7;           // Monday-first grid
+  const today = todayStr();
+
+  let monthGross = 0, monthCount = 0;
+  Object.values(state.monthTotals).forEach(t => {
+    monthGross += state.showPayout ? t.net : t.gross;
+    monthCount += t.count;
+  });
+
+  const cells = [];
+  for (let i=0; i<startPad; i++) cells.push('<div class="cal-cell blank"></div>');
+  for (let d=1; d<=daysInMonth; d++){
+    const ds = state.calMonth.slice(0,8) + String(d).padStart(2,'0');
+    const t  = state.monthTotals[ds];
+    const val = t ? (state.showPayout ? t.net : t.gross) : 0;
+    const cls = ['cal-cell'];
+    if (ds === today) cls.push('today');
+    if (ds === state.date) cls.push('selected');
+    if (!t) cls.push('quiet');
+    cells.push(`
+      <button class="${cls.join(' ')}" data-action="pick-day" data-date="${ds}">
+        <span class="cal-num">${d}</span>
+        <span class="cal-sum">${t ? fmtShortMoney(val) : '—'}</span>
+        ${t ? `<span class="cal-n">${t.count} ord</span>` : ''}
+      </button>`);
+  }
+
+  const dows = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+    .map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+  return `
+  <div class="card">
+    <div class="cal-head">
+      <button class="cal-nav" data-action="month" data-step="-1" aria-label="Previous month">‹</button>
+      <h3>${fmtMonthLabel(state.calMonth)}</h3>
+      <span class="cal-month-total">${monthCount} orders · <b>${fmtMoney(monthGross)}</b></span>
+      <button class="cal-nav" data-action="month" data-step="1" aria-label="Next month">›</button>
+    </div>
+    <div class="cal-grid">${dows}${cells.join('')}</div>
+  </div>`;
+}
+
+function overviewHTML(){
+  const byId = {};
+  state.ovRows.forEach(r => { byId[r.restaurant_id] = r; });
+
+  let grandGross = 0, grandNet = 0, grandCount = 0;
+  const cards = state.restaurants.map(r => {
+    const row = byId[r.id];
+    const gross = row ? Number(row.gross)||0 : 0;
+    const net = row ? Number(row.net_estimate)||0 : 0;
+    const val = state.showPayout ? net : gross;
+    grandGross += gross;
+    grandNet += net;
+    grandCount += row ? row.order_count : 0;
+
+
+    return `
+      <div class="overview-card">
+        <div class="overview-name">${esc(r.name)}</div>
+        <div class="overview-total">${row ? fmtMoney(val) : '<span class="empty">Nothing yet</span>'}</div>
+        ${row ? `<div class="overview-count">${row.order_count} order${row.order_count===1?'':'s'}</div>` : ''}
+        ${row && gross > 0 && state.showPayout ? `<div class="overview-breakdown">Gross: ${fmtMoney(gross)} · Commission: ${fmtMoney(gross - net)}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  const grand = state.showPayout ? grandNet : grandGross;
+
+  const max = Math.max(...state.ovPlatforms.map(p => state.showPayout ? p.net : p.gross), 1);
+  const splits = state.ovPlatforms.map(p => {
+    const info = state.platforms[p.platform] || { name:p.platform, color:'#666C72' };
+    const val = state.showPayout ? p.net : p.gross;
+    return `
+      <div class="split-row">
+        <span class="split-name">${esc(info.name)}</span>
+        <span class="split-track"><span class="split-fill" style="width:${(val/max*100).toFixed(1)}%;background:${esc(info.color)}"></span></span>
+        <span class="split-n">${p.count}</span>
+        <span class="split-val">${fmtMoney(val)}</span>
+      </div>`;
+  }).join('');
+
+  return `
+  <div class="card">
+    <div class="entry-head">
+      <label class="field-label">Business day
+        <input type="date" id="date-input" value="${state.date}" /></label>
+      <button class="today-btn" data-action="today">Today</button>
+      <button class="btn-print" data-action="print-overview" title="Print overview report">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print
+      </button>
+      <span class="head-spacer"></span>
+      <div class="mode-switch">
+        <button class="${state.showPayout?'':'on'}" data-action="mode" data-mode="gross">Customer paid</button>
+        <button class="${state.showPayout?'on':''}" data-action="mode" data-mode="payout">You keep</button>
+      </div>
+    </div>
+
+    <!-- All Accounts Combined Summary -->
+    <div style="margin-top:16px; padding:16px; background:var(--accent-light); border:1px solid #c3cbe4; border-radius:var(--radius-md);">
+      <div style="font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin-bottom:6px;">All Accounts Combined</div>
+      <div style="font-family:var(--font-mono); font-size:24px; font-weight:700; color:var(--ink);">${fmtMoney(grand)}</div>
+      <div style="font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); margin-top:4px;">
+        ${grandCount} order${grandCount===1?'':'s'} · ${fmtDateLabel(state.date)}
+        ${state.showPayout && grandGross > 0 ? ` · Gross: ${fmtMoney(grandGross)} · Commission: ${fmtMoney(grandGross - grandNet)}` : ''}
+      </div>
+    </div>
+
+    <div class="overview-grid" style="margin-top:16px">${cards}</div>
+    <div class="grand-total-row">
+      <span>All restaurants · ${fmtDateLabel(state.date)} · ${grandCount} order${grandCount===1?'':'s'}</span>
+      <strong>${fmtMoney(grand)}</strong>
+    </div>
+    ${state.error ? `<div class="error-msg">${esc(state.error)}</div>` : ''}
+  </div>
+  <div class="card">
+    <h3>By platform, all restaurants</h3>
+    ${splits || '<p class="empty">No orders on this day yet.</p>'}
+  </div>`;
+}
+
+/* ---- Daily Report Tab (Excel-like table) ---- */
+function dailyReportHTML(){
+  const rows = buildReportRows();
+  const showComm = state.reportShowCommission;
+
+  // Group by restaurant
+  const grouped = {};
+  for (const r of rows){
+    (grouped[r.restaurant_id] ||= []).push(r);
+  }
+
+  let tableRows = '';
+  let grandOrders = 0, grandGross = 0, grandComm = 0, grandNet = 0;
+
+  for (const rest of state.restaurants){
+    const items = grouped[rest.id] || [];
+    let rOrders = 0, rGross = 0, rComm = 0, rNet = 0;
+    let restTableRows = '';
+
+    for (const item of items){
+      const commAmt = item.gross * (item.commission_pct / 100);
+      rOrders += item.order_count;
+      rGross += item.gross;
+      rComm += commAmt;
+      rNet += item.net;
+
+      if (item.order_count > 0 || item.gross > 0) {
+        const info = state.platforms[item.platform] || { color:'#666' };
+        restTableRows += `<tr>
+          <td><span class="dot" style="background:${esc(info.color)};display:inline-block;vertical-align:middle;margin-right:6px;"></span>${esc(item.platform_name)}</td>
+          <td class="num">${item.order_count}</td>
+          <td class="num">${fmtMoney(item.gross)}</td>
+          ${showComm ? `<td class="num">${item.commission_pct}%</td>
+          <td class="num">${fmtMoney(commAmt)}</td>` : ''}
+          <td class="num">${showComm ? fmtMoney(item.net) : fmtMoney(item.gross)}</td>
+        </tr>`;
+      }
+    }
+
+    if (rOrders > 0 || rGross > 0) {
+      tableRows += `
+      <h4 style="margin:20px 0 10px; font-size:15px; color:var(--ink);">${esc(rest.name)}</h4>
+      <div class="report-table-wrap" style="margin-top:0;">
+        <table class="report-table">
+          <thead><tr>
+            <th>Platform</th>
+            <th class="num">Orders</th>
+            <th class="num">Gross</th>
+            ${showComm ? '<th class="num">Comm %</th><th class="num">Commission</th>' : ''}
+            <th class="num">${showComm ? 'Net (After Comm.)' : 'Total'}</th>
+          </tr></thead>
+          <tbody>
+            ${restTableRows}
+            <tr class="row-restaurant">
+              <td><strong>Subtotal</strong></td>
+              <td class="num">${rOrders}</td>
+              <td class="num">${fmtMoney(rGross)}</td>
+              ${showComm ? `<td class="num"></td><td class="num">${fmtMoney(rComm)}</td>` : ''}
+              <td class="num">${showComm ? fmtMoney(rNet) : fmtMoney(rGross)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
+    }
+
+    grandOrders += rOrders;
+    grandGross += rGross;
+    grandComm += rComm;
+    grandNet += rNet;
+  }
+
+  if (grandOrders > 0 || grandGross > 0) {
+    tableRows += `
+      <h4 style="margin:24px 0 10px; font-size:15px; color:var(--ink);">All Restaurants — Grand Total</h4>
+      <div class="report-table-wrap" style="margin-top:0;">
+        <table class="report-table">
+          <thead><tr>
+            <th></th>
+            <th class="num">Orders</th>
+            <th class="num">Gross</th>
+            ${showComm ? '<th class="num"></th><th class="num">Commission</th>' : ''}
+            <th class="num">${showComm ? 'Net (After Comm.)' : 'Total'}</th>
+          </tr></thead>
+          <tbody>
+            <tr class="row-total">
+              <td><strong>GRAND TOTAL</strong></td>
+              <td class="num">${grandOrders}</td>
+              <td class="num">${fmtMoney(grandGross)}</td>
+              ${showComm ? `<td class="num"></td><td class="num">${fmtMoney(grandComm)}</td>` : ''}
+              <td class="num">${showComm ? fmtMoney(grandNet) : fmtMoney(grandGross)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
+  } else {
+    tableRows = '<div style="padding:20px;color:var(--ink-faint);">No orders on this day yet.</div>';
+  }
+
+  // Saved reports list
+  const savedHTML = state.savedReports.length ? state.savedReports.map(sr => {
+    const d = new Date(sr.created_at);
+    const info = sr.report_data || {};
+    const rowCount = (info.rows || []).filter(r => r.order_count > 0).length;
+    return `<div class="saved-report-item">
+      <span class="sr-date">${sr.business_date}</span>
+      <span class="sr-info">${rowCount} entries · saved ${d.toLocaleDateString('en-GB')} ${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
+      <button class="btn-view-report" data-action="view-saved-report" data-date="${sr.business_date}">View</button>
+    </div>`;
+  }).join('') : '<p class="empty">No saved reports yet.</p>';
+
+  return `
+  <div class="card">
+    <div class="entry-head">
+      <label class="field-label">Business day
+        <input type="date" id="date-input" value="${state.date}" /></label>
+      <button class="today-btn" data-action="today">Today</button>
+      <button class="btn-print" data-action="print-daily-table" title="Print daily report table">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print Daily
+      </button>
+      <button class="btn-print" data-action="print-monthly-table" title="Print monthly report table" style="margin-left:8px;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print Monthly
+      </button>
+      <span class="head-spacer"></span>
+      <div class="mode-switch">
+        <button class="${!showComm?'on':''}" data-action="report-commission" data-val="off">Without Commission</button>
+        <button class="${showComm?'on':''}" data-action="report-commission" data-val="on">With Commission</button>
+      </div>
+    </div>
+
+    <h3 style="margin-top:16px;">Daily Revenue Report — ${fmtDateLabel(state.date)}</h3>
+
+    ${tableRows}
+
+    <div class="report-actions">
+      <button class="btn-save" data-action="save-report" ${state.busy?'disabled':''}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save Report to Database
+      </button>
+      ${state.notice ? `<span class="success-msg" style="padding:6px 12px;">${esc(state.notice)}</span>` : ''}
+      ${state.error ? `<span class="error-msg" style="padding:6px 12px;">${esc(state.error)}</span>` : ''}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="saved-reports-list">
+      <h3>Saved Reports</h3>
+      ${savedHTML}
+    </div>
+  </div>`;
+}
+
+/* ---- Webhook Log Tab ---- */
+function webhookLogHTML(){
+  const WEBHOOK_URL = `https://oevgkpadslhfnkgijztf.supabase.co/functions/v1/restimo-webhook`;
+
+  // Setup card
+  const setupCard = `
+  <div class="wh-setup">
+    <p class="wh-setup-title">⚡ Restimo Webhook Setup</p>
+    <p style="font-size:13px;margin:0 0 8px;color:var(--ink);">Give Restimo this URL so they send orders automatically:</p>
+    <div class="wh-url" id="wh-url">${esc(WEBHOOK_URL)}</div>
+    <button class="btn-copy" data-action="copy-webhook-url">📋 Copy URL</button>
+    <ol class="wh-steps">
+      <li>Log into <strong>Restimo Dashboard</strong> → Location → Edit → POSy / Public API</li>
+      <li>Paste the URL above as the <strong>Webhook URL</strong></li>
+      <li>Copy the <strong>Webhook Secret</strong> they give you</li>
+      <li>Run: <code>supabase secrets set RESTIMO_WEBHOOK_SECRET=&lt;the secret&gt;</code></li>
+      <li>Note each restaurant's <strong>Venue ID</strong> from Restimo and map them below</li>
+    </ol>
+  </div>`;
+
+  // Venue mapping card
+  const venueRows = state.webhookVenues.length
+    ? state.webhookVenues.map(v => {
+      const rName = state.restaurants.find(r => r.id === v.restaurant_id)?.name || v.restaurant_id;
+      return `<div class="wh-map-row">
+        <span>${esc(v.restimo_venue_id)}</span>
+        <span class="wh-map-arrow">→</span>
+        <span style="font-weight:600;">${esc(rName)}</span>
+        <button class="chip-remove" data-action="delete-venue" data-venue-id="${esc(v.restimo_venue_id)}" title="Remove mapping" aria-label="Remove venue mapping">✕</button>
+      </div>`;
+    }).join('')
+    : '<div class="wh-map-empty">No venue mappings yet. Add one below.</div>';
+
+  const channelRows = state.webhookChannels.length
+    ? state.webhookChannels.map(c => {
+      const pName = (state.platforms[c.platform_code] || {}).name || c.platform_code;
+      return `<div class="wh-map-row">
+        <span>${esc(c.restimo_channel)}</span>
+        <span class="wh-map-arrow">→</span>
+        <span style="font-weight:600;">${esc(pName)}</span>
+        <button class="chip-remove" data-action="delete-channel" data-channel="${esc(c.restimo_channel)}" title="Remove mapping" aria-label="Remove channel mapping">✕</button>
+      </div>`;
+    }).join('')
+    : '<div class="wh-map-empty">No channel mappings yet. Add one below.</div>';
+
+  // Restaurant options for venue mapping
+  const restOptions = state.restaurants.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  // Platform options for channel mapping
+  const platOptions = Object.entries(state.platforms).map(([code, p]) => `<option value="${esc(code)}">${esc(p.name)}</option>`).join('');
+
+  const mappingCard = `
+  <div class="card">
+    <h3>Venue & Channel Mappings</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin:0 0 10px;">These translate Restimo's IDs into your restaurants and platforms.</p>
+    <div class="wh-mapping-grid">
+      <div class="wh-map-card">
+        <p class="wh-map-title">Restimo Venue → Restaurant</p>
+        ${venueRows}
+        <div style="display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="add-venue-id" placeholder="Restimo Venue ID" style="flex:1;min-width:100px;font-size:12px;padding:7px 8px;margin:0;" />
+          <select id="add-venue-restaurant" style="flex:1;min-width:100px;font-family:var(--font-mono);font-size:12px;padding:7px 8px;background:var(--paper-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm);color:var(--ink);">
+            ${restOptions}
+          </select>
+          <button class="btn-add" data-action="add-venue" style="padding:7px 12px;">+ Add</button>
+        </div>
+      </div>
+      <div class="wh-map-card">
+        <p class="wh-map-title">Restimo Channel → Platform</p>
+        ${channelRows}
+        <div style="display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="add-channel-name" placeholder="Restimo Channel" style="flex:1;min-width:100px;font-size:12px;padding:7px 8px;margin:0;" />
+          <select id="add-channel-platform" style="flex:1;min-width:100px;font-family:var(--font-mono);font-size:12px;padding:7px 8px;background:var(--paper-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm);color:var(--ink);">
+            ${platOptions}
+          </select>
+          <button class="btn-add" data-action="add-channel" style="padding:7px 12px;">+ Add</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  // Test webhook button
+  const testCard = `
+  <div class="card">
+    <h3>Test Webhook</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin:0 0 12px;">Send a fake order to verify the webhook endpoint is working. The test order will appear in the log below.</p>
+    <p style="font-size:12px;color:var(--ink-faint);margin:0 0 12px;font-family:var(--font-mono);">⚠ Note: The test sends without a signature. If you've set RESTIMO_WEBHOOK_SECRET, the test will fail with "Invalid signature" — that's expected. Real Restimo payloads include the signature.</p>
+    <button class="btn-test" data-action="test-webhook" ${state.busy?'disabled':''}>
+      ⚡ Send Test Order
+    </button>
+    ${state.webhookTestResult ? `<div class="${state.webhookTestResult.ok ? 'success-msg' : 'error-msg'}" style="margin-top:10px;">${esc(state.webhookTestResult.message)}</div>` : ''}
+  </div>`;
+
+  // Event log
+  const events = state.webhookEvents;
+  const eventRows = events.length
+    ? events.map(ev => {
+      const badge = ev.processed
+        ? '<span class="wh-badge ok">✓ Processed</span>'
+        : ev.error
+          ? '<span class="wh-badge err">✗ Error</span>'
+          : '<span class="wh-badge pending">… Pending</span>';
+      const time = new Date(ev.received_at).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+      const sigBadge = ev.signature_ok === false
+        ? ' <span class="wh-badge err" style="font-size:9px;">BAD SIG</span>'
+        : ev.signature_ok === true
+          ? ' <span class="wh-badge ok" style="font-size:9px;">SIG OK</span>'
+          : '';
+
+      return `<div class="wh-event">
+        <div class="wh-event-head">
+          ${badge}${sigBadge}
+          <span class="wh-time">${time}</span>
+          ${ev.event_type ? `<span class="wh-eid">type: ${esc(ev.event_type)}</span>` : ''}
+          ${ev.external_id ? `<span class="wh-eid">ext: ${esc(ev.external_id)}</span>` : ''}
+        </div>
+        ${ev.error ? `<div class="wh-error-msg">${esc(ev.error)}</div>` : ''}
+        <button class="wh-payload-toggle" data-action="toggle-payload" data-event-id="${ev.id}">Show Payload</button>
+        <div class="wh-payload" id="payload-${ev.id}" style="display:none;">${esc(JSON.stringify(ev.payload, null, 2))}</div>
+      </div>`;
+    }).join('')
+    : '<p class="empty">No webhook events received yet. Once you configure Restimo to send orders, they\'ll appear here.</p>';
+
+  const logCard = `
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <h3 style="margin:0;flex:1;">Recent Webhook Events</h3>
+      <span class="p-count">${events.length} event${events.length===1?'':'s'}</span>
+      <button class="today-btn" data-action="refresh-webhooks">↻ Refresh</button>
+    </div>
+    ${eventRows}
+  </div>`;
+
+  return `${setupCard}${testCard}${mappingCard}${logCard}`;
+}
+
+/* ============================================================
+   6. Events
+   ============================================================ */
+app.addEventListener('click', async e => {
+  const el = e.target.closest('[data-action], [data-tab]');
+  if (!el) return;
+
+  if (el.dataset.tab){
+    state.activeTab = el.dataset.tab;
+    state.error = null; state.notice = null;
+    await refresh();
+    return;
+  }
+
+  switch (el.dataset.action){
+    case 'sign-in':      return signIn();
+    case 'sign-out':     return signOut();
+    case 'clock-in':     return toggleShift('in');
+    case 'clock-out':    return toggleShift('out');
+    case 'today':        state.date = todayStr(); state.calMonth = monthStart(state.date); return refresh();
+    case 'mode':         state.showPayout = el.dataset.mode === 'payout'; return render();
+    case 'month':        state.calMonth = addMonths(state.calMonth, Number(el.dataset.step)); return refresh();
+    case 'pick-day':     state.date = el.dataset.date; return refresh();
+    case 'add':          return submitAmount(el.dataset.platform);
+    case 'remove':
+      if (await removeOrder(el.dataset.id)) refresh();
+      return;
+    case 'report-commission':
+      state.reportShowCommission = el.dataset.val === 'on';
+      return render();
+    case 'save-report':  return saveDailyReport();
+    case 'view-saved-report':
+      state.date = el.dataset.date;
+      state.calMonth = monthStart(state.date);
+      return refresh();
+    case 'print-report':       return printDailyReport('restaurant');
+    case 'print-overview':     return printDailyReport('overview');
+    case 'print-daily-table':  return printDailyReport('table');
+    case 'copy-webhook-url': {
+      const url = document.getElementById('wh-url')?.textContent || '';
+      navigator.clipboard.writeText(url).then(() => {
+        el.textContent = '✓ Copied!';
+        setTimeout(() => { el.textContent = '📋 Copy URL'; }, 1500);
+      });
+      return;
+    }
+    case 'toggle-payload': {
+      const payloadEl = document.getElementById('payload-' + el.dataset.eventId);
+      if (payloadEl) {
+        const show = payloadEl.style.display === 'none';
+        payloadEl.style.display = show ? 'block' : 'none';
+        el.textContent = show ? 'Hide Payload' : 'Show Payload';
+      }
+      return;
+    }
+    case 'refresh-webhooks':
+      return refresh();
+    case 'add-venue': {
+      const venueId = document.getElementById('add-venue-id')?.value.trim();
+      const restaurantId = document.getElementById('add-venue-restaurant')?.value;
+      if (!venueId) { state.error = 'Enter a Restimo Venue ID.'; render(); return; }
+      const { error } = await sb.from('restimo_venues').upsert(
+        { restimo_venue_id: venueId, restaurant_id: restaurantId },
+        { onConflict: 'restimo_venue_id' }
+      );
+      if (error) { state.error = friendlyError(error); render(); return; }
+      state.notice = `Venue "${venueId}" mapped successfully.`;
+      await loadWebhookLog();
+      render();
+      setTimeout(() => { state.notice = null; render(); }, 3000);
+      return;
+    }
+    case 'delete-venue': {
+      const vid = el.dataset.venueId;
+      if (!confirm(`Remove venue mapping "${vid}"?`)) return;
+      const { error } = await sb.from('restimo_venues').delete().eq('restimo_venue_id', vid);
+      if (error) { state.error = friendlyError(error); render(); return; }
+      await loadWebhookLog();
+      render();
+      return;
+    }
+    case 'add-channel': {
+      const channelName = document.getElementById('add-channel-name')?.value.trim();
+      const platformCode = document.getElementById('add-channel-platform')?.value;
+      if (!channelName) { state.error = 'Enter a Restimo Channel name.'; render(); return; }
+      const { error } = await sb.from('channel_map').upsert(
+        { restimo_channel: channelName, platform_code: platformCode },
+        { onConflict: 'restimo_channel' }
+      );
+      if (error) { state.error = friendlyError(error); render(); return; }
+      state.notice = `Channel "${channelName}" mapped successfully.`;
+      await loadWebhookLog();
+      render();
+      setTimeout(() => { state.notice = null; render(); }, 3000);
+      return;
+    }
+    case 'delete-channel': {
+      const ch = el.dataset.channel;
+      if (!confirm(`Remove channel mapping "${ch}"?`)) return;
+      const { error } = await sb.from('channel_map').delete().eq('restimo_channel', ch);
+      if (error) { state.error = friendlyError(error); render(); return; }
+      await loadWebhookLog();
+      render();
+      return;
+    }
+    case 'test-webhook': {
+      state.busy = true; state.webhookTestResult = null; render();
+      try {
+        const testPayload = {
+          event: 'order.completed',
+          order: {
+            id: 'test-' + Date.now(),
+            venue_id: state.webhookVenues[0]?.restimo_venue_id || 'TEST_VENUE',
+            channel: state.webhookChannels[0]?.restimo_channel || 'TEST_CHANNEL',
+            status: 'delivered',
+            total: 42.50,
+            delivery_fee: 5.00,
+            tip: 0,
+            currency: 'PLN',
+            created_at: new Date().toISOString(),
+          }
+        };
+        const res = await fetch('https://oevgkpadslhfnkgijztf.supabase.co/functions/v1/restimo-webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(testPayload),
+        });
+        const text = await res.text();
+        state.webhookTestResult = res.ok
+          ? { ok: true, message: `✓ Webhook responded ${res.status}. Check the log below — ${text}` }
+          : { ok: false, message: `Webhook returned ${res.status}: ${text}` };
+      } catch (e) {
+        state.webhookTestResult = { ok: false, message: `Failed to reach webhook: ${e.message}. The Edge Function may not be deployed yet.` };
+      }
+      state.busy = false;
+      await loadWebhookLog();
+      render();
+      return;
+    }
+    case 'print-monthly-table': {
+      const d = new Date(state.date);
+      const y = d.getFullYear();
+      const m = d.getMonth() + 1;
+      const start = `${y}-${m.toString().padStart(2,'0')}-01`;
+      const end = new Date(y, m, 0).toISOString().split('T')[0];
+      
+      const ogHTML = el.innerHTML;
+      el.innerHTML = 'Loading...';
+      el.disabled = true;
+
+      const { data, error } = await sb
+        .from('daily_platform_totals')
+        .select('restaurant_id,platform,order_count,gross,net_estimate')
+        .gte('business_date', start)
+        .lte('business_date', end);
+        
+      el.innerHTML = ogHTML;
+      el.disabled = false;
+
+      if (error) { alert('Failed to load monthly data'); return; }
+
+      const agg = {};
+      for (const row of data) {
+        const key = row.restaurant_id + '|' + row.platform;
+        if (!agg[key]) agg[key] = {
+          restaurant_id: row.restaurant_id,
+          platform: row.platform,
+          order_count: 0,
+          gross: 0,
+          net: 0
+        };
+        agg[key].order_count += Number(row.order_count)||0;
+        agg[key].gross += Number(row.gross)||0;
+        agg[key].net += Number(row.net_estimate)||0;
+      }
+
+      const rows = Object.values(agg).map(row => {
+        const rName = state.restaurants.find(x => x.id === row.restaurant_id)?.name || row.restaurant_id;
+        const pName = state.platforms[row.platform]?.name || row.platform;
+        return {
+          restaurant_id: row.restaurant_id,
+          restaurant_name: rName,
+          platform: row.platform,
+          platform_name: pName,
+          order_count: row.order_count,
+          gross: row.gross,
+          net: row.net,
+          commission_pct: commissionFor(row.restaurant_id, row.platform)
+        };
+      });
+
+      rows.sort((a,b) => {
+        if (a.restaurant_name !== b.restaurant_name) return a.restaurant_name.localeCompare(b.restaurant_name);
+        return a.platform_name.localeCompare(b.platform_name);
+      });
+
+      const monthName = d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      printDailyReport('overview', rows, `Monthly Report — ${monthName}`);
+      return;
+    }
+  }
+});
+
+app.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.dataset && e.target.dataset.platform){
+    e.preventDefault();
+    submitAmount(e.target.dataset.platform);
+  } else if (e.target.id === 'auth-pin'){
+    e.preventDefault();
+    signIn();
+  }
+});
+
+app.addEventListener('change', e => {
+  if (e.target.id === 'date-input'){
+    state.date = e.target.value;
+    state.calMonth = monthStart(state.date);
+    refresh();
+  }
+});
+
+async function submitAmount(code){
+  const input = document.getElementById('add-' + code);
+  if (!input) return;
+  const value = parseFloat(input.value.replace(',', '.'));
+  if (!value || value <= 0){
+    input.value = '';
+    input.focus();
+    return;
+  }
+  const amount = Math.round(value*100)/100;
+  input.value = '';
+  if (await addOrder(code, amount)){
+    await refresh();
+    document.getElementById('add-' + code)?.focus();
+  }
+}
+
+const PIN_ACCOUNTS = {
+  '1234': { email: 'sara@restaurant.local', password: 'pass_sara_1234', name: 'Sara' },
+  '1111': { email: 'ali@restaurant.local',  password: 'pass_ali_1111',  name: 'Ali' },
+  '0000': { email: 'boss@restaurant.local', password: 'pass_boss_0000', name: 'Boss' },
+};
+
+async function signIn(){
+  const pin = document.getElementById('auth-pin')?.value.trim();
+  if (!pin){
+    state.error = 'Enter your 4-digit PIN.'; render(); return;
+  }
+  const account = PIN_ACCOUNTS[pin];
+  if (!account) {
+    state.error = 'Invalid PIN.'; render(); return;
+  }
+
+  state.busy = true; state.error = null; render();
+  const { data, error } = await sb.auth.signInWithPassword({ email: account.email, password: account.password });
+  state.busy = false;
+  if (error){
+    state.error = /invalid/i.test(error.message)
+      ? 'That PIN doesn\u2019t match an account.'
+      : error.message;
+    render(); return;
+  }
+  state.session = data.session;
+  await boot();
+}
+
+async function signOut(){
+  await sb.auth.signOut();
+  state.session = null;
+  state.dayOrders = []; state.monthTotals = {}; state.ovRows = []; state.ovPlatforms = [];
+  render();
+}
+
+/* ============================================================
+   7. Shifts
+   ============================================================ */
+async function loadShiftStatus() {
+  const user = state.session?.user;
+  if (!user) return;
+  const { data, error } = await sb.from('staff_shifts')
+    .select('id, clock_out')
+    .eq('user_id', user.id)
+    .is('clock_out', null)
+    .order('clock_in', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!error && data) {
+    state.shiftState = 'clocked-in';
+    state.currentShiftId = data.id;
+  } else {
+    state.shiftState = null;
+    state.currentShiftId = null;
+  }
+}
+
+async function toggleShift(action) {
+  const user = state.session?.user;
+  if (!user) return;
+  
+  // Look up user name from PIN_ACCOUNTS by email
+  const account = Object.values(PIN_ACCOUNTS).find(a => a.email === user.email);
+  const userName = account ? account.name : user.email.split('@')[0];
+  
+  if (action === 'in') {
+    const { data, error } = await sb.from('staff_shifts')
+      .insert({ user_id: user.id, user_name: userName })
+      .select('id')
+      .single();
+    if (!error && data) {
+      state.shiftState = 'clocked-in';
+      state.currentShiftId = data.id;
+    }
+  } else if (action === 'out' && state.currentShiftId) {
+    const { error } = await sb.from('staff_shifts')
+      .update({ clock_out: new Date().toISOString() })
+      .eq('id', state.currentShiftId);
+    if (!error) {
+      state.shiftState = null;
+      state.currentShiftId = null;
+    }
+  }
+  render();
+}
+
+/* ============================================================
+   8. Print Daily Report
+   ============================================================ */
+function printDailyReport(mode, customRows, customTitle){
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) { alert('Pop-up blocked. Please allow pop-ups for this site.'); return; }
+
+  let title = customTitle || ('Daily Report — ' + fmtDateLabel(state.date));
+  let tableHTML = '';
+
+  if (mode === 'restaurant') {
+    // Single restaurant report
+    const rid = state.activeTab;
+    const rName = state.restaurants.find(r => r.id === rid)?.name || rid;
+    title = rName + ' — ' + fmtDateLabel(state.date);
+    const codes = platformsOf(rid);
+    const live = state.dayOrders.filter(o => !isVoid(o.status));
+
+    const byPlatform = {};
+    codes.forEach(c => { byPlatform[c] = []; });
+    live.forEach(o => { (byPlatform[o.platform] ||= []).push(o); });
+
+    let totalGross = 0, totalNet = 0, totalOrders = 0;
+    let rows = '';
+    for (const code of codes) {
+      const orders = (byPlatform[code] || []);
+      const count = orders.length;
+      const gross = orders.reduce((s, o) => s + (Number(o.gross_amount)||0), 0);
+      const commPct = commissionFor(rid, code);
+      const commAmt = gross * (commPct / 100);
+      const net = gross - commAmt;
+      totalOrders += count;
+      totalGross += gross;
+      totalNet += net;
+
+      const info = state.platforms[code] || { name: code };
+      rows += `<tr>
+        <td>${esc(info.name)}</td>
+        <td style="text-align:right">${count}</td>
+        <td style="text-align:right">${fmtMoney(gross)}</td>
+        <td style="text-align:right">${commPct}%</td>
+        <td style="text-align:right">${fmtMoney(commAmt)}</td>
+        <td style="text-align:right">${fmtMoney(net)}</td>
+      </tr>`;
+    }
+    rows += `<tr style="font-weight:700;border-top:2px solid #333;">
+      <td>TOTAL</td>
+      <td style="text-align:right">${totalOrders}</td>
+      <td style="text-align:right">${fmtMoney(totalGross)}</td>
+      <td></td>
+      <td style="text-align:right">${fmtMoney(totalGross - totalNet)}</td>
+      <td style="text-align:right">${fmtMoney(totalNet)}</td>
+    </tr>`;
+
+    tableHTML = `<table style="width:100%;border-collapse:collapse;font-family:monospace;font-size:13px;">
+      <thead><tr style="background:#333;color:white;">
+        <th style="padding:8px 10px;text-align:left;">Platform</th>
+        <th style="padding:8px 10px;text-align:right;">Orders</th>
+        <th style="padding:8px 10px;text-align:right;">Gross</th>
+        <th style="padding:8px 10px;text-align:right;">Comm %</th>
+        <th style="padding:8px 10px;text-align:right;">Commission</th>
+        <th style="padding:8px 10px;text-align:right;">Net</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+  } else if (mode === 'overview') {
+    // All restaurants overview, grouped into separate tables per restaurant
+    title = customTitle || ('All Restaurants Overview — ' + fmtDateLabel(state.date));
+
+    const rows = customRows || buildReportRows();
+    // Group by restaurant
+    const grouped = {};
+    for (const r of rows){
+      (grouped[r.restaurant_id] ||= []).push(r);
+    }
+
+    let grandOrders = 0, grandGross = 0, grandComm = 0, grandNet = 0;
+    
+    for (const rest of state.restaurants) {
+      const items = grouped[rest.id] || [];
+      let rOrders = 0, rGross = 0, rComm = 0, rNet = 0;
+      let restRows = '';
+
+      for (const item of items) {
+        const commAmt = item.gross * (item.commission_pct / 100);
+        rOrders += item.order_count;
+        rGross += item.gross;
+        rComm += commAmt;
+        rNet += item.net;
+
+        if (item.order_count > 0 || item.gross > 0) {
+          restRows += `<tr>
+            <td>${esc(item.platform_name)}</td>
+            <td style="text-align:right">${item.order_count}</td>
+            <td style="text-align:right">${fmtMoney(item.gross)}</td>
+            <td style="text-align:right">${item.commission_pct}%</td>
+            <td style="text-align:right">${fmtMoney(commAmt)}</td>
+            <td style="text-align:right">${fmtMoney(item.net)}</td>
+          </tr>`;
+        }
+      }
+
+      if (rOrders > 0 || rGross > 0) {
+        tableHTML += `
+          <h3>${esc(rest.name)}</h3>
+          <table style="width:100%;border-collapse:collapse;font-family:monospace;font-size:13px;margin-bottom:30px;">
+            <thead><tr style="background:#333;color:white;">
+              <th style="padding:8px 10px;text-align:left;">Platform</th>
+              <th style="padding:8px 10px;text-align:right;">Orders</th>
+              <th style="padding:8px 10px;text-align:right;">Gross</th>
+              <th style="padding:8px 10px;text-align:right;">Comm %</th>
+              <th style="padding:8px 10px;text-align:right;">Commission</th>
+              <th style="padding:8px 10px;text-align:right;">Net</th>
+            </tr></thead>
+            <tbody>
+              ${restRows}
+              <tr style="font-weight:700;border-top:2px solid #333;">
+                <td>Subtotal</td>
+                <td style="text-align:right">${rOrders}</td>
+                <td style="text-align:right">${fmtMoney(rGross)}</td>
+                <td></td>
+                <td style="text-align:right">${fmtMoney(rComm)}</td>
+                <td style="text-align:right">${fmtMoney(rNet)}</td>
+              </tr>
+            </tbody>
+          </table>`;
+      }
+      
+      grandOrders += rOrders;
+      grandGross += rGross;
+      grandComm += rComm;
+      grandNet += rNet;
+    }
+
+    if (grandOrders > 0 || grandGross > 0) {
+      tableHTML += `
+        <h3>Grand Total</h3>
+        <table style="width:100%;border-collapse:collapse;font-family:monospace;font-size:13px;margin-bottom:30px;">
+          <thead><tr style="background:#333;color:white;">
+            <th style="padding:8px 10px;text-align:left;"></th>
+            <th style="padding:8px 10px;text-align:right;">Orders</th>
+            <th style="padding:8px 10px;text-align:right;">Gross</th>
+            <th style="padding:8px 10px;text-align:right;"></th>
+            <th style="padding:8px 10px;text-align:right;">Commission</th>
+            <th style="padding:8px 10px;text-align:right;">Net</th>
+          </tr></thead>
+          <tbody>
+            <tr style="font-weight:700;background:#eee;">
+              <td>GRAND TOTAL</td>
+              <td style="text-align:right">${grandOrders}</td>
+              <td style="text-align:right">${fmtMoney(grandGross)}</td>
+              <td></td>
+              <td style="text-align:right">${fmtMoney(grandComm)}</td>
+              <td style="text-align:right">${fmtMoney(grandNet)}</td>
+            </tr>
+          </tbody>
+        </table>`;
+    } else {
+      tableHTML = '<p>No orders on this day yet.</p>';
+    }
+
+  } else {
+    // Full daily report table (mode === 'table')
+    const rows = customRows || buildReportRows();
+    const showComm = state.reportShowCommission;
+    
+    // Group by restaurant
+    const grouped = {};
+    for (const r of rows){
+      (grouped[r.restaurant_id] ||= []).push(r);
+    }
+
+    let grandOrders = 0, grandGross = 0, grandComm = 0, grandNet = 0;
+    
+    for (const rest of state.restaurants) {
+      const items = grouped[rest.id] || [];
+      let rOrders = 0, rGross = 0, rComm = 0, rNet = 0;
+      let restRows = '';
+
+      for (const item of items) {
+        const commAmt = item.gross * (item.commission_pct / 100);
+        rOrders += item.order_count;
+        rGross += item.gross;
+        rComm += commAmt;
+        rNet += item.net;
+
+        if (item.order_count > 0 || item.gross > 0) {
+          restRows += `<tr>
+            <td>${esc(item.platform_name)}</td>
+            <td style="text-align:right">${item.order_count}</td>
+            <td style="text-align:right">${fmtMoney(item.gross)}</td>
+            ${showComm ? `<td style="text-align:right">${item.commission_pct}%</td><td style="text-align:right">${fmtMoney(commAmt)}</td>` : ''}
+            <td style="text-align:right">${showComm ? fmtMoney(item.net) : fmtMoney(item.gross)}</td>
+          </tr>`;
+        }
+      }
+
+      if (rOrders > 0 || rGross > 0) {
+        tableHTML += `
+          <h3>${esc(rest.name)}</h3>
+          <table style="width:100%;border-collapse:collapse;font-family:monospace;font-size:13px;margin-bottom:30px;">
+            <thead><tr style="background:#333;color:white;">
+              <th style="padding:8px 10px;text-align:left;">Platform</th>
+              <th style="padding:8px 10px;text-align:right;">Orders</th>
+              <th style="padding:8px 10px;text-align:right;">Gross</th>
+              ${showComm ? '<th style="padding:8px 10px;text-align:right;">Comm %</th><th style="padding:8px 10px;text-align:right;">Commission</th>' : ''}
+              <th style="padding:8px 10px;text-align:right;">${showComm ? 'Net' : 'Total'}</th>
+            </tr></thead>
+            <tbody>
+              ${restRows}
+              <tr style="font-weight:700;border-top:2px solid #333;">
+                <td>Subtotal</td>
+                <td style="text-align:right">${rOrders}</td>
+                <td style="text-align:right">${fmtMoney(rGross)}</td>
+                ${showComm ? `<td></td><td style="text-align:right">${fmtMoney(rComm)}</td>` : ''}
+                <td style="text-align:right">${showComm ? fmtMoney(rNet) : fmtMoney(rGross)}</td>
+              </tr>
+            </tbody>
+          </table>`;
+      }
+
+      grandOrders += rOrders;
+      grandGross += rGross;
+      grandComm += rComm;
+      grandNet += rNet;
+    }
+
+    if (grandOrders > 0 || grandGross > 0) {
+      tableHTML += `
+        <h3>Grand Total</h3>
+        <table style="width:100%;border-collapse:collapse;font-family:monospace;font-size:13px;margin-bottom:30px;">
+          <thead><tr style="background:#333;color:white;">
+            <th style="padding:8px 10px;text-align:left;"></th>
+            <th style="padding:8px 10px;text-align:right;">Orders</th>
+            <th style="padding:8px 10px;text-align:right;">Gross</th>
+            ${showComm ? '<th style="padding:8px 10px;text-align:right;"></th><th style="padding:8px 10px;text-align:right;">Commission</th>' : ''}
+            <th style="padding:8px 10px;text-align:right;">${showComm ? 'Net' : 'Total'}</th>
+          </tr></thead>
+          <tbody>
+            <tr style="font-weight:700;background:#eee;">
+              <td>GRAND TOTAL</td>
+              <td style="text-align:right">${grandOrders}</td>
+              <td style="text-align:right">${fmtMoney(grandGross)}</td>
+              ${showComm ? `<td></td><td style="text-align:right">${fmtMoney(grandComm)}</td>` : ''}
+              <td style="text-align:right">${showComm ? fmtMoney(grandNet) : fmtMoney(grandGross)}</td>
+            </tr>
+          </tbody>
+        </table>`;
+    } else {
+      tableHTML = '<p>No orders on this day yet.</p>';
+    }
+  }
+
+  w.document.write(`<!DOCTYPE html><html><head><title>${esc(title)}</title>
+    <style>body{font-family:'Inter',system-ui,sans-serif;padding:30px;color:#20242A;}
+    h1{font-size:20px;margin:0 0 4px;} h2{font-size:14px;color:#666;margin:0 0 20px;font-weight:400;}
+    h3{font-size:15px;margin:20px 0 10px;}
+    table td,table th{border-bottom:1px solid #ddd;}
+    @media print{body{padding:10px;}}
+    </style></head><body>
+    <h1>${esc(title)}</h1>
+    <h2>Generated ${new Date().toLocaleString('en-GB')}</h2>
+    ${tableHTML}
+  </body></html>`);
+  w.document.close();
+  setTimeout(() => w.print(), 300);
+}
+
+/* ============================================================
+   9. Boot
+   ============================================================ */
+async function boot(){
+  try{
+    await loadReference();
+    await loadShiftStatus();
+    subscribeLive();
+    await refresh();
+  }catch(e){
+    state.error = friendlyError(e);
+    render();
+  }
+}
+
+async function start(){
+  if (!CONFIGURED){ render(); return; }
+  const { data } = await sb.auth.getSession();
+  state.session = data.session;
+  state.booted = true;
+  if (state.session) await boot();
+  else render();
+}
+
+start();
+</script>
+</body>
+</html>
