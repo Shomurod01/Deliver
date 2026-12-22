@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="live">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -488,6 +488,10 @@
     border-radius:var(--radius-sm); padding:6px 10px; cursor:pointer;
     font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
   }
+  .demo-note{
+    margin:0 0 16px; padding:10px 14px; border:1px dashed var(--line-strong);
+    border-radius:var(--radius-sm); background:var(--paper); font-size:13px; color:var(--ink-soft);
+  }
   .btn-copy:hover{ color:var(--ink); border-color:var(--ink-faint); }
 </style>
 </head>
@@ -495,8 +499,6 @@
 <div id="app"><div class="loading">Loading dockets…</div></div>
 
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
 /* ============================================================
    1. Connect to your Supabase project.
    Find both values in Supabase → Project Settings → API.
@@ -507,7 +509,21 @@ const SUPABASE_URL      = 'https://oevgkpadslhfnkgijztf.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ldmdrcGFkc2xoZm5rZ2lqenRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1OTE4NDIsImV4cCI6MjEwMTE2Nzg0Mn0.idzpufGrna5b7KJhMcBb_EumTn1JPlN27k2SjYc47gY';
 
 const CONFIGURED = !SUPABASE_URL.startsWith('PASTE_') && !SUPABASE_ANON_KEY.startsWith('PASTE_');
-const sb = CONFIGURED ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+/* The public demo is this same page built by build-demo.mjs: sample data, no sign-in. */
+const DEMO = document.documentElement.dataset.mode === 'demo';
+const demo = DEMO ? await import('./demo.js') : null;
+
+async function connect(){
+  if (DEMO) return demo.createDemoClient();
+  if (!CONFIGURED) return null;
+  const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+const sb = await connect();
+const WEBHOOK_URL = DEMO
+  ? 'https://your-project.example/functions/v1/restimo-webhook'
+  : `${SUPABASE_URL}/functions/v1/restimo-webhook`;
 
 /* ============================================================
    2. State
@@ -832,7 +848,7 @@ function subscribeLive(){
 const app = document.getElementById('app');
 
 function render(){
-  if (!CONFIGURED){ app.innerHTML = setupHTML(); return; }
+  if (!CONFIGURED && !DEMO){ app.innerHTML = setupHTML(); return; }
   if (!state.booted){ app.innerHTML = '<div class="loading">Loading dockets…</div>'; return; }
   if (!state.session){ app.innerHTML = authHTML(); return; }
   app.innerHTML = shellHTML();
@@ -855,11 +871,13 @@ function authHTML(){
   return `<div class="auth-wrap">
     <p class="eyebrow">Delivery Calculator</p>
     <h1>Sign in</h1>
-    <p class="lede">Enter your 4-digit PIN</p>
+    <p class="lede">Use the account your manager created for you</p>
     <div class="card">
       <div class="auth-form">
-        <label><span class="field-label">PIN Code</span>
-          <input type="password" id="auth-pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="text-align:center; font-size: 24px; letter-spacing: 0.5em;" /></label>
+        <label><span class="field-label">Email</span>
+          <input type="email" id="auth-email" autocomplete="username" /></label>
+        <label><span class="field-label">Password</span>
+          <input type="password" id="auth-password" autocomplete="current-password" /></label>
         <button class="btn-primary" data-action="sign-in" ${state.busy?'disabled':''}>
           ${state.busy ? 'Signing in…' : 'Sign in'}
         </button>
@@ -872,6 +890,7 @@ function authHTML(){
 function shellHTML(){
   const names = state.restaurants.map(r => esc(r.name)).join(' · ');
   return `
+  ${DEMO ? '<p class="demo-note">Demo with sample restaurants and orders. Try anything: your changes stay in this tab and reset when you reload.</p>' : ''}
   <header class="app-header">
     <div class="head-text">
       <p class="eyebrow">Delivery Calculator</p>
@@ -885,7 +904,7 @@ function shellHTML(){
       ${state.shiftState === 'clocked-in' 
         ? `<button class="sign-out" data-action="clock-out" style="border-color:var(--danger); color:var(--danger);">Clock Out</button>` 
         : `<button class="sign-out" data-action="clock-in" style="border-color:var(--success); color:var(--success);">Clock In</button>`}
-      <button class="sign-out" data-action="sign-out">Sign out</button>
+      ${DEMO ? '' : '<button class="sign-out" data-action="sign-out">Sign out</button>'}
     </div>
   </header>
   <nav class="tabs">
@@ -1269,8 +1288,6 @@ function dailyReportHTML(){
 
 /* ---- Webhook Log Tab ---- */
 function webhookLogHTML(){
-  const WEBHOOK_URL = `https://oevgkpadslhfnkgijztf.supabase.co/functions/v1/restimo-webhook`;
-
   // Setup card
   const setupCard = `
   <div class="wh-setup">
@@ -1524,15 +1541,19 @@ app.addEventListener('click', async e => {
             created_at: new Date().toISOString(),
           }
         };
-        const res = await fetch('https://oevgkpadslhfnkgijztf.supabase.co/functions/v1/restimo-webhook', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(testPayload),
-        });
-        const text = await res.text();
-        state.webhookTestResult = res.ok
-          ? { ok: true, message: `✓ Webhook responded ${res.status}. Check the log below — ${text}` }
-          : { ok: false, message: `Webhook returned ${res.status}: ${text}` };
+        if (DEMO) {
+          state.webhookTestResult = demo.receiveDemoWebhook(testPayload);
+        } else {
+          const res = await fetch(WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(testPayload),
+          });
+          const text = await res.text();
+          state.webhookTestResult = res.ok
+            ? { ok: true, message: `✓ Webhook responded ${res.status}. Check the log below — ${text}` }
+            : { ok: false, message: `Webhook returned ${res.status}: ${text}` };
+        }
       } catch (e) {
         state.webhookTestResult = { ok: false, message: `Failed to reach webhook: ${e.message}. The Edge Function may not be deployed yet.` };
       }
@@ -1610,7 +1631,7 @@ app.addEventListener('keydown', e => {
   if (e.target.dataset && e.target.dataset.platform){
     e.preventDefault();
     submitAmount(e.target.dataset.platform);
-  } else if (e.target.id === 'auth-pin'){
+  } else if (e.target.id === 'auth-email' || e.target.id === 'auth-password'){
     e.preventDefault();
     signIn();
   }
@@ -1641,28 +1662,19 @@ async function submitAmount(code){
   }
 }
 
-const PIN_ACCOUNTS = {
-  '1234': { email: 'sara@restaurant.local', password: 'pass_sara_1234', name: 'Sara' },
-  '1111': { email: 'ali@restaurant.local',  password: 'pass_ali_1111',  name: 'Ali' },
-  '0000': { email: 'boss@restaurant.local', password: 'pass_boss_0000', name: 'Boss' },
-};
-
 async function signIn(){
-  const pin = document.getElementById('auth-pin')?.value.trim();
-  if (!pin){
-    state.error = 'Enter your 4-digit PIN.'; render(); return;
-  }
-  const account = PIN_ACCOUNTS[pin];
-  if (!account) {
-    state.error = 'Invalid PIN.'; render(); return;
+  const email = document.getElementById('auth-email')?.value.trim();
+  const password = document.getElementById('auth-password')?.value;
+  if (!email || !password){
+    state.error = 'Enter your email and password.'; render(); return;
   }
 
   state.busy = true; state.error = null; render();
-  const { data, error } = await sb.auth.signInWithPassword({ email: account.email, password: account.password });
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
   state.busy = false;
   if (error){
     state.error = /invalid/i.test(error.message)
-      ? 'That PIN doesn\u2019t match an account.'
+      ? 'That email and password don\u2019t match an account.'
       : error.message;
     render(); return;
   }
@@ -1703,9 +1715,7 @@ async function toggleShift(action) {
   const user = state.session?.user;
   if (!user) return;
   
-  // Look up user name from PIN_ACCOUNTS by email
-  const account = Object.values(PIN_ACCOUNTS).find(a => a.email === user.email);
-  const userName = account ? account.name : user.email.split('@')[0];
+  const userName = user.user_metadata?.name || user.email.split('@')[0];
   
   if (action === 'in') {
     const { data, error } = await sb.from('staff_shifts')
@@ -2013,7 +2023,7 @@ async function boot(){
 }
 
 async function start(){
-  if (!CONFIGURED){ render(); return; }
+  if (!CONFIGURED && !DEMO){ render(); return; }
   const { data } = await sb.auth.getSession();
   state.session = data.session;
   state.booted = true;

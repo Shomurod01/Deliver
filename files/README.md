@@ -10,8 +10,15 @@ walk-in orders by hand.
 |---|---|
 | `schema.sql` | The whole database. Run once. |
 | `index.html` | The app. Sign in, add orders, browse the calendar. |
+| `demo.js`, `build-demo.mjs` | The public demo: the same app on invented data, with no sign-in. |
 | `migrate.html` | Moves your old single-file records into the database. Run once. |
 | `supabase/functions/restimo-webhook/index.ts` | Receives orders from Restimo. |
+
+## Public demo
+
+`node build-demo.mjs` writes `dist/`, a copy of the app that opens without
+signing in, runs on invented restaurants and orders, and has no connection to
+the real database. Vercel builds this (root directory `files`).
 
 ## Setup
 
@@ -24,7 +31,8 @@ seeds your three restaurants and six platforms.
 
 **3. Create accounts for your staff.** Authentication → Users → Add user.
 Tick "auto confirm". There is no sign-up screen on purpose — only you can
-create accounts.
+create accounts. Staff sign in with that email and password. To show a proper name
+on shifts, set `name` in the user's metadata.
 
 **4. Paste your keys.** Project Settings → API gives you a project URL and an
 anon key. Put both near the top of `index.html` **and** `migrate.html`, replacing
